@@ -2,7 +2,7 @@
 
 > Scan any website for security misconfigurations in seconds. Get a security score, severity-based findings, AI-powered explanations, and a downloadable PDF report.
 
-**🔗 Live Demo:** [https://cybersage.vercel.app](https://cybersage.vercel.app)  
+**🔗 Live Demo:** https://cybersage-xi.vercel.app 
 **⚙️ Backend API:** [https://cybersage-backend.onrender.com/health](https://cybersage-backend.onrender.com/health)
 
 ---
