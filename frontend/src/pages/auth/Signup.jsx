@@ -150,7 +150,7 @@ const Signup = () => {
                 <input
                   id="name" type="text" name="name"
                   value={formData.name} onChange={handleChange}
-                  placeholder="John Doe" autoComplete="name"
+                  placeholder="Muktesh Korde " autoComplete="name"
                   className={`input pl-10 ${formErrors.name ? 'border-red-600 focus:ring-red-500' : ''}`}
                 />
               </div>
