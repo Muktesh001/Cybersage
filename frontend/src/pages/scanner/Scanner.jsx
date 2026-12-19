@@ -296,6 +296,62 @@ function HttpsPanel({ httpsInfo }) {
           </div>
         )}
       </div>
+
+      {/* SSL Certificate Section */}
+      {httpsInfo.enabled && httpsInfo.sslSubject !== undefined && (
+        <div className="mt-4 pt-4 border-t border-dark-800">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">SSL Certificate</p>
+          <div className="space-y-2">
+            {/* Valid / Self-signed */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-400">Certificate Valid</span>
+              <span className={`flex items-center gap-1 text-xs font-medium ${httpsInfo.sslValid ? 'text-green-400' : 'text-yellow-400'}`}>
+                {httpsInfo.sslValid ? <MdCheckCircle className="w-4 h-4" /> : <MdWarning className="w-4 h-4" />}
+                {httpsInfo.sslSelfSigned ? 'Self-Signed' : httpsInfo.sslValid ? 'Trusted' : 'Untrusted'}
+              </span>
+            </div>
+            {/* Expiry */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-gray-400">Expires</span>
+              <span className={`text-xs font-mono ${
+                httpsInfo.sslExpired ? 'text-red-400' :
+                httpsInfo.sslExpiringSoon ? 'text-yellow-400' : 'text-green-400'
+              }`}>
+                {httpsInfo.sslExpired
+                  ? `Expired`
+                  : httpsInfo.sslDaysUntilExpiry !== null
+                    ? `${httpsInfo.sslDaysUntilExpiry} days`
+                    : '–'}
+              </span>
+            </div>
+            {/* Expiry date */}
+            {httpsInfo.sslValidTo && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-400">Expiry Date</span>
+                <span className="text-xs font-mono text-gray-300">
+                  {new Date(httpsInfo.sslValidTo).toDateString()}
+                </span>
+              </div>
+            )}
+            {/* Issuer */}
+            {httpsInfo.sslIssuer && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-400">Issuer</span>
+                <span className="text-xs text-gray-300 max-w-[160px] text-right truncate">{httpsInfo.sslIssuer}</span>
+              </div>
+            )}
+            {/* TLS Version */}
+            {httpsInfo.tlsVersion && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-400">TLS Version</span>
+                <span className={`text-xs font-mono font-medium ${
+                  ['TLSv1', 'TLSv1.1'].includes(httpsInfo.tlsVersion) ? 'text-red-400' : 'text-green-400'
+                }`}>{httpsInfo.tlsVersion}</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

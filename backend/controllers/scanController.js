@@ -91,14 +91,15 @@ const startScan = async (req, res, next) => {
       });
     }
 
-    const { headers, cookies, httpsInfo, serverInfo } = httpResult.data;
+    const { headers, cookies, httpsInfo, serverInfo, sslInfo } = httpResult.data;
 
     // ── Step 4: Run Rule Engine ──────────────────
     const { findings, positives, categories } = runRules({
       headers,
       cookies,
       httpsInfo,
-      serverInfo
+      serverInfo,
+      sslInfo
     });
 
     // ── Step 5: Calculate Score ──────────────────
@@ -128,7 +129,18 @@ const startScan = async (req, res, next) => {
             const hsts  = headers['strict-transport-security'] || '';
             const match = hsts.match(/max-age=(\d+)/i);
             return match ? parseInt(match[1], 10) : null;
-          })()
+          })(),
+          // SSL certificate fields
+          tlsVersion:       sslInfo?.tlsVersion || null,
+          sslValid:         sslInfo?.valid ?? null,
+          sslExpired:       sslInfo?.expired ?? null,
+          sslExpiringSoon:  sslInfo?.expiringSoon ?? null,
+          sslDaysUntilExpiry: sslInfo?.daysUntilExpiry ?? null,
+          sslIssuer:        sslInfo?.issuer || null,
+          sslSubject:       sslInfo?.subject || null,
+          sslSelfSigned:    sslInfo?.selfSigned ?? null,
+          sslValidTo:       sslInfo?.validTo || null,
+          sslValidFrom:     sslInfo?.validFrom || null
         },
         serverInfo: {
           statusCode:    serverInfo.statusCode,

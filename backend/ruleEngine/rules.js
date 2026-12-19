@@ -515,6 +515,85 @@ const RULES = [
       }
       return null;
     }
+  },
+
+  // ════════════════════════════════════════
+  // CATEGORY: SSL CERTIFICATE
+  // ════════════════════════════════════════
+
+  {
+    id:          'SSL-001',
+    name:        'SSL Certificate Expired',
+    category:    'SSL Certificate',
+    severity:    'critical',
+    scoreImpact: 20,
+    description: 'The SSL/TLS certificate for this website has expired.',
+    risk:        'An expired certificate means the encrypted connection is no longer trusted by browsers. Users will see scary security warnings and most will leave the site immediately.',
+    recommendation: 'Renew your SSL certificate immediately. Use Let\'s Encrypt for a free, auto-renewing certificate.',
+    reference:   'https://letsencrypt.org/',
+    check: ({ sslInfo }) => {
+      if (sslInfo && sslInfo.expired) {
+        return { evidence: `Certificate expired on ${sslInfo.validTo ? new Date(sslInfo.validTo).toDateString() : 'unknown date'}` };
+      }
+      return null;
+    }
+  },
+
+  {
+    id:          'SSL-002',
+    name:        'SSL Certificate Expiring Soon',
+    category:    'SSL Certificate',
+    severity:    'high',
+    scoreImpact: 10,
+    description: 'The SSL/TLS certificate will expire within 30 days.',
+    risk:        'If not renewed in time, the certificate will expire and browsers will block access to the site, causing downtime and loss of user trust.',
+    recommendation: 'Renew your SSL certificate before it expires. Set up auto-renewal using Let\'s Encrypt + Certbot to avoid this in the future.',
+    reference:   'https://certbot.eff.org/',
+    check: ({ sslInfo }) => {
+      if (sslInfo && sslInfo.expiringSoon && !sslInfo.expired) {
+        return { evidence: `Certificate expires in ${sslInfo.daysUntilExpiry} day(s) on ${sslInfo.validTo ? new Date(sslInfo.validTo).toDateString() : 'unknown'}` };
+      }
+      return null;
+    }
+  },
+
+  {
+    id:          'SSL-003',
+    name:        'Self-Signed SSL Certificate',
+    category:    'SSL Certificate',
+    severity:    'high',
+    scoreImpact: 15,
+    description: 'The website is using a self-signed SSL certificate not issued by a trusted Certificate Authority.',
+    risk:        'Browsers do not trust self-signed certificates. Users will see a "Your connection is not private" warning, which damages user trust and can expose users to MITM attacks.',
+    recommendation: 'Replace the self-signed certificate with one from a trusted CA. Let\'s Encrypt provides free trusted certificates.',
+    reference:   'https://letsencrypt.org/getting-started/',
+    check: ({ sslInfo }) => {
+      if (sslInfo && sslInfo.selfSigned) {
+        return { evidence: `Certificate is self-signed — Issuer: ${sslInfo.issuer || 'unknown'}` };
+      }
+      return null;
+    }
+  },
+
+  {
+    id:          'SSL-004',
+    name:        'Weak TLS Version Detected',
+    category:    'SSL Certificate',
+    severity:    'medium',
+    scoreImpact: 8,
+    description: 'The server supports an outdated TLS version (TLS 1.0 or TLS 1.1) which has known vulnerabilities.',
+    risk:        'TLS 1.0 and 1.1 are deprecated and have known attacks (POODLE, BEAST). Modern browsers have dropped support for them.',
+    recommendation: 'Configure your server to support only TLS 1.2 and TLS 1.3. Disable TLS 1.0 and 1.1 entirely.',
+    reference:   'https://developer.mozilla.org/en-US/docs/Web/Security/Transport_Layer_Security',
+    check: ({ sslInfo }) => {
+      if (sslInfo && sslInfo.tlsVersion) {
+        const weak = ['TLSv1', 'TLSv1.1', 'SSLv3', 'SSLv2'];
+        if (weak.includes(sslInfo.tlsVersion)) {
+          return { evidence: `TLS version in use: ${sslInfo.tlsVersion} (deprecated)` };
+        }
+      }
+      return null;
+    }
   }
 
 ];

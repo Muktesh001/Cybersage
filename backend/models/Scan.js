@@ -83,12 +83,22 @@ const cookieAnalysisSchema = new mongoose.Schema({
 
 // ---- HTTPS Info Sub-schema ----
 const httpsInfoSchema = new mongoose.Schema({
-  enabled: { type: Boolean, default: false },
-  redirectsToHttps: { type: Boolean, default: false },
-  tlsVersion: { type: String, default: null },
-  validCertificate: { type: Boolean, default: null },
-  hsts: { type: Boolean, default: false },
-  hstsMaxAge: { type: Number, default: null }
+  enabled:            { type: Boolean, default: false },
+  redirectsToHttps:   { type: Boolean, default: false },
+  tlsVersion:         { type: String,  default: null },
+  validCertificate:   { type: Boolean, default: null },
+  hsts:               { type: Boolean, default: false },
+  hstsMaxAge:         { type: Number,  default: null },
+  // SSL certificate fields
+  sslValid:           { type: Boolean, default: null },
+  sslExpired:         { type: Boolean, default: null },
+  sslExpiringSoon:    { type: Boolean, default: null },
+  sslDaysUntilExpiry: { type: Number,  default: null },
+  sslIssuer:          { type: String,  default: null },
+  sslSubject:         { type: String,  default: null },
+  sslSelfSigned:      { type: Boolean, default: null },
+  sslValidTo:         { type: String,  default: null },
+  sslValidFrom:       { type: String,  default: null }
 }, { _id: false });
 
 // ---- Server Info Sub-schema ----

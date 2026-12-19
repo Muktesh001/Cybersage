@@ -26,9 +26,93 @@
 
 const axios  = require('axios');
 const https  = require('https');
+const tls    = require('tls');
 const { URL } = require('url');
 const config = require('../config/config');
 const logger = require('../utils/logger');
+
+// ---- SSL Certificate Checker ----
+/**
+ * Connect via TLS and read the peer certificate to extract SSL details
+ * @param {string} hostname
+ * @param {number} port
+ * @param {number} timeout
+ * @returns {Promise<object>} sslInfo
+ */
+const checkSslCertificate = (hostname, port = 443, timeout = 8000) => {
+  return new Promise((resolve) => {
+    const result = {
+      valid:          false,
+      selfSigned:     false,
+      expired:        false,
+      expiringSoon:   false,
+      daysUntilExpiry: null,
+      validFrom:      null,
+      validTo:        null,
+      issuer:         null,
+      subject:        null,
+      tlsVersion:     null,
+      error:          null
+    };
+
+    try {
+      const socket = tls.connect(
+        { host: hostname, port, servername: hostname, rejectUnauthorized: false },
+        () => {
+          try {
+            const cert    = socket.getPeerCertificate(true);
+            const proto   = socket.getProtocol();
+
+            if (!cert || !cert.subject) {
+              result.error = 'No certificate returned';
+              socket.destroy();
+              return resolve(result);
+            }
+
+            const now      = new Date();
+            const validTo  = new Date(cert.valid_to);
+            const validFrom = new Date(cert.valid_from);
+            const msLeft   = validTo - now;
+            const daysLeft = Math.floor(msLeft / (1000 * 60 * 60 * 24));
+
+            result.valid           = socket.authorized;
+            result.selfSigned      = cert.issuerCertificate
+              ? cert.fingerprint === cert.issuerCertificate.fingerprint
+              : false;
+            result.expired         = now > validTo;
+            result.expiringSoon    = !result.expired && daysLeft <= 30;
+            result.daysUntilExpiry = daysLeft;
+            result.validFrom       = validFrom.toISOString();
+            result.validTo         = validTo.toISOString();
+            result.issuer          = cert.issuer?.O || cert.issuer?.CN || null;
+            result.subject         = cert.subject?.CN || null;
+            result.tlsVersion      = proto || null;
+
+          } catch (e) {
+            result.error = e.message;
+          }
+          socket.destroy();
+          resolve(result);
+        }
+      );
+
+      socket.setTimeout(timeout, () => {
+        result.error = 'TLS connection timed out';
+        socket.destroy();
+        resolve(result);
+      });
+
+      socket.on('error', (e) => {
+        result.error = e.message;
+        resolve(result);
+      });
+
+    } catch (e) {
+      result.error = e.message;
+      resolve(result);
+    }
+  });
+};
 
 // ---- Cookie Parser ----
 /**
@@ -226,6 +310,13 @@ const scanUrl = async (targetUrl) => {
       originalUrl:      targetUrl
     };
 
+    // ---- SSL Certificate Info ----
+    let sslInfo = null;
+    if (isHttps) {
+      sslInfo = await checkSslCertificate(parsed.hostname, parseInt(parsed.port) || 443, timeout);
+      logger.info(`[Scanner] SSL check: ${parsed.hostname} — valid=${sslInfo.valid} days=${sslInfo.daysUntilExpiry}`);
+    }
+
     // ---- Server Info ----
     const serverInfo = {
       server:        headers['server'] || null,
@@ -249,6 +340,7 @@ const scanUrl = async (targetUrl) => {
         rawHeaders,
         cookies,
         httpsInfo,
+        sslInfo,
         serverInfo
       },
       error: null
@@ -283,4 +375,4 @@ const scanUrl = async (targetUrl) => {
   }
 };
 
-module.exports = { scanUrl, parseCookies };
+module.exports = { scanUrl, parseCookies, checkSslCertificate };
